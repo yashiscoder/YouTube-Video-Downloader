@@ -1,43 +1,150 @@
 <template>
+
     <lightning-card
         title="YouTube Video Downloader"
-        icon-name="utility:download">
+        icon-name="utility:video"
+    >
 
         <div class="container">
 
-            <p class="subtitle">
-                Enter a YouTube video URL to retrieve video information.
-            </p>
-
+            <!-- URL Input -->
             <lightning-input
                 type="url"
                 label="YouTube Video URL"
-                placeholder="Paste here..."
-                value={youtubeUrl}
-                onchange={handleUrlChange}>
+                placeholder="https://www.youtube.com/watch?v=..."
+                value={videoUrl}
+                onchange={handleUrlChange}
+            >
             </lightning-input>
 
+
+            <!-- Get Video Button -->
             <div class="button-container">
+
                 <lightning-button
                     variant="brand"
-                    label="Get Video"
-                    onclick={handleFetch}>
+                    label="Get Video Info"
+                    onclick={handleGetVideo}
+                    disabled={isLoading}
+                >
                 </lightning-button>
+
             </div>
 
+
+            <!-- Loading -->
+            <template if:true={isLoading}>
+
+                <div class="loading">
+
+                    <lightning-spinner
+                        alternative-text="Loading"
+                        size="medium"
+                    >
+                    </lightning-spinner>
+
+                    <p>Fetching video information...</p>
+
+                </div>
+
+            </template>
+
+
+            <!-- Error -->
             <template if:true={errorMessage}>
+
                 <div class="error-message">
                     {errorMessage}
                 </div>
+
             </template>
 
-            <template if:true={videoId}>
-                <div class="result">
-                    <p><strong>Video ID:</strong> {videoId}</p>
+
+            <!-- Video Information -->
+            <template if:true={hasVideoInfo}>
+
+                <div class="video-card">
+
+                    <!-- Thumbnail -->
+                    <div class="thumbnail-container">
+
+                        <img
+                            src={videoInfo.thumbnailUrl}
+                            alt={videoInfo.title}
+                            class="thumbnail"
+                        />
+
+                    </div>
+
+
+                    <!-- Details -->
+                    <div class="video-details">
+
+                        <h2>
+                            {videoInfo.title}
+                        </h2>
+
+
+                        <p class="channel">
+                            Channel:
+                            {videoInfo.channelTitle}
+                        </p>
+
+
+                        <div class="metadata">
+
+                            <span>
+                                Duration:
+                                {formattedDuration}
+                            </span>
+
+                            <span>
+                                Views:
+                                {videoInfo.viewCount}
+                            </span>
+
+                        </div>
+
+
+                        <p class="description">
+                            {videoInfo.description}
+                        </p>
+
+                    </div>
+
                 </div>
+                <div class="download-options">
+
+    <h3>Download Options</h3>
+
+    <lightning-combobox
+        name="format"
+        label="Format"
+        value={selectedFormat}
+        options={formatOptions}
+        onchange={handleFormatChange}>
+    </lightning-combobox>
+
+    <lightning-combobox
+        name="quality"
+        label="Quality"
+        value={selectedQuality}
+        options={qualityOptions}
+        onchange={handleQualityChange}>
+    </lightning-combobox>
+
+    <lightning-button
+        variant="brand"
+        label="Download"
+        onclick={handleDownload}>
+    </lightning-button>
+
+</div>
+
             </template>
 
         </div>
 
     </lightning-card>
+
 </template>
