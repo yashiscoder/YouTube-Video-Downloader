@@ -7,7 +7,10 @@
 
         <div class="container">
 
-            <!-- URL Input -->
+            <!-- ========================================= -->
+            <!-- YouTube URL -->
+            <!-- ========================================= -->
+
             <lightning-input
                 type="url"
                 label="YouTube Video URL"
@@ -18,7 +21,10 @@
             </lightning-input>
 
 
-            <!-- Get Video Button -->
+            <!-- ========================================= -->
+            <!-- Get Video -->
+            <!-- ========================================= -->
+
             <div class="button-container">
 
                 <lightning-button
@@ -32,25 +38,33 @@
             </div>
 
 
+            <!-- ========================================= -->
             <!-- Loading -->
+            <!-- ========================================= -->
+
             <template if:true={isLoading}>
 
                 <div class="loading">
 
                     <lightning-spinner
-                        alternative-text="Loading"
+                        alternative-text="Fetching video information"
                         size="medium"
                     >
                     </lightning-spinner>
 
-                    <p>Fetching video information...</p>
+                    <p>
+                        Fetching video information...
+                    </p>
 
                 </div>
 
             </template>
 
 
+            <!-- ========================================= -->
             <!-- Error -->
+            <!-- ========================================= -->
+
             <template if:true={errorMessage}>
 
                 <div class="error-message">
@@ -60,12 +74,30 @@
             </template>
 
 
+            <!-- ========================================= -->
+            <!-- Success -->
+            <!-- ========================================= -->
+
+            <template if:true={successMessage}>
+
+                <div class="success-message">
+                    {successMessage}
+                </div>
+
+            </template>
+
+
+            <!-- ========================================= -->
             <!-- Video Information -->
+            <!-- ========================================= -->
+
             <template if:true={hasVideoInfo}>
 
                 <div class="video-card">
 
+
                     <!-- Thumbnail -->
+
                     <div class="thumbnail-container">
 
                         <img
@@ -78,6 +110,7 @@
 
 
                     <!-- Details -->
+
                     <div class="video-details">
 
                         <h2>
@@ -86,60 +119,121 @@
 
 
                         <p class="channel">
+
                             Channel:
                             {videoInfo.channelTitle}
+
                         </p>
 
 
                         <div class="metadata">
 
                             <span>
+
                                 Duration:
                                 {formattedDuration}
+
                             </span>
 
+
                             <span>
+
                                 Views:
                                 {videoInfo.viewCount}
+
                             </span>
 
                         </div>
 
 
                         <p class="description">
+
                             {videoInfo.description}
+
                         </p>
 
                     </div>
 
                 </div>
+
+
+                <!-- ===================================== -->
+                <!-- Download Options -->
+                <!-- ===================================== -->
+
                 <div class="download-options">
 
-    <h3>Download Options</h3>
+                    <h3>
+                        Download Options
+                    </h3>
 
-    <lightning-combobox
-        name="format"
-        label="Format"
-        value={selectedFormat}
-        options={formatOptions}
-        onchange={handleFormatChange}>
-    </lightning-combobox>
 
-    <lightning-combobox
-        name="quality"
-        label="Quality"
-        value={selectedQuality}
-        options={qualityOptions}
-        onchange={handleQualityChange}>
-    </lightning-combobox>
+                    <div class="download-fields">
 
-    <lightning-button
-        variant="brand"
-        label="Download"
-        onclick={handleDownload}>
-    </lightning-button>
 
-</div>
+                        <!-- Format -->
+
+                        <lightning-combobox
+                            name="format"
+                            label="Format"
+                            value={selectedFormat}
+                            options={formatOptions}
+                            onchange={handleFormatChange}
+                        >
+                        </lightning-combobox>
+
+
+                        <!-- Quality -->
+
+                        <lightning-combobox
+                            name="quality"
+                            label="Quality"
+                            value={selectedQuality}
+                            options={qualityOptions}
+                            onchange={handleQualityChange}
+                        >
+                        </lightning-combobox>
+
+
+                    </div>
+
+
+                    <!-- Download Button -->
+
+                    <div class="download-button">
+
+                        <lightning-button
+                            variant="brand"
+                            label="Download"
+                            onclick={handleDownload}
+                            disabled={isDownloading}
+                        >
+                        </lightning-button>
+
+                    </div>
+
+
+                    <!-- Download Loading -->
+
+                    <template if:true={isDownloading}>
+
+                        <div class="download-loading">
+
+                            <lightning-spinner
+                                alternative-text="Preparing download"
+                                size="small"
+                            >
+                            </lightning-spinner>
+
+                            <span>
+                                Preparing download...
+                            </span>
+
+                        </div>
+
+                    </template>
+
+                </div>
 
             </template>
 
