@@ -1,8 +1,4 @@
 public with sharing class YouTubeDownloaderController {
-
-    // =========================================================
-    // 1. Simple method - used to verify LWC -> Apex communication
-    // =========================================================
     @AuraEnabled
     public static String getVideoInfo(String videoId) {
 
@@ -17,17 +13,10 @@ public with sharing class YouTubeDownloaderController {
 
         return 'Apex received Video ID: ' + videoId;
     }
-
-
-    // =========================================================
-    // 2. Get YouTube video information from YouTube Data API
-    // =========================================================
     @AuraEnabled
     public static YouTubeVideoResponse getYouTubeVideoInfo(
         String videoId
     ) {
-
-        // Validate Video ID
         if (String.isBlank(videoId)) {
 
             AuraHandledException ex =
@@ -41,16 +30,8 @@ public with sharing class YouTubeDownloaderController {
 
             throw ex;
         }
-
-
-        // Create HTTP client
         Http http = new Http();
-
-        // Create request
         HttpRequest request = new HttpRequest();
-
-
-        // YouTube API endpoint
         String endpoint =
             'callout:YouTube_API/youtube/v3/videos' +
             '?part=snippet,contentDetails,statistics' +
@@ -59,18 +40,9 @@ public with sharing class YouTubeDownloaderController {
                 videoId,
                 'UTF-8'
             );
-
-
-        // Configure request
         request.setEndpoint(endpoint);
         request.setMethod('GET');
-
-
-        // Send request
         HttpResponse response = http.send(request);
-
-
-        // Check HTTP status
         if (response.getStatusCode() != 200) {
 
             throw new AuraHandledException(
