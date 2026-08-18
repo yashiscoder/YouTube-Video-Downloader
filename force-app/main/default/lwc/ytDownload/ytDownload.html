@@ -22,7 +22,7 @@
 
 
             <!-- ========================================= -->
-            <!-- Get Video -->
+            <!-- Get Video Info -->
             <!-- ========================================= -->
 
             <div class="button-container">
@@ -39,7 +39,7 @@
 
 
             <!-- ========================================= -->
-            <!-- Loading -->
+            <!-- Video Info Loading -->
             <!-- ========================================= -->
 
             <template if:true={isLoading}>
@@ -158,6 +158,30 @@
 
 
                 <!-- ===================================== -->
+                <!-- Authorized Media URL -->
+                <!-- ===================================== -->
+
+                <div class="media-url-section">
+
+                    <lightning-input
+                        type="url"
+                        label="Authorized Media URL"
+                        placeholder="https://example.com/video.mp4"
+                        value={mediaUrl}
+                        onchange={handleMediaUrlChange}
+                        message-when-type-mismatch="Please enter a valid media URL."
+                    >
+                    </lightning-input>
+
+                    <p class="help-text">
+                        Enter a direct media file URL that you are authorized
+                        to download or process.
+                    </p>
+
+                </div>
+
+
+                <!-- ===================================== -->
                 <!-- Download Options -->
                 <!-- ===================================== -->
 
@@ -198,13 +222,15 @@
                     </div>
 
 
+                    <!-- ================================= -->
                     <!-- Download Button -->
+                    <!-- ================================= -->
 
                     <div class="download-button">
 
                         <lightning-button
                             variant="brand"
-                            label="Download"
+                            label="Process & Download"
                             onclick={handleDownload}
                             disabled={isDownloading}
                         >
@@ -213,7 +239,9 @@
                     </div>
 
 
+                    <!-- ================================= -->
                     <!-- Download Loading -->
+                    <!-- ================================= -->
 
                     <template if:true={isDownloading}>
 

@@ -1,10 +1,13 @@
 import { LightningElement } from 'lwc';
 
+import createDownload
+    from '@salesforce/apex/DownloadServiceController.createDownload';
+
+import checkDownloadStatus
+    from '@salesforce/apex/DownloadServiceController.checkDownloadStatus';
+
 import getYouTubeVideoInfo
     from '@salesforce/apex/YouTubeDownloaderController.getYouTubeVideoInfo';
-
-import getDownloadInfo
-    from '@salesforce/apex/DownloadServiceController.getDownloadInfo';
 
 
 export default class YtDownload extends LightningElement {
@@ -14,6 +17,8 @@ export default class YtDownload extends LightningElement {
     // =========================================================
 
     videoUrl = '';
+
+    mediaUrl = '';
 
     videoInfo = null;
 
@@ -73,7 +78,7 @@ export default class YtDownload extends LightningElement {
 
 
     // =========================================================
-    // URL input
+    // YouTube URL input
     // =========================================================
 
     handleUrlChange(event) {
@@ -89,7 +94,21 @@ export default class YtDownload extends LightningElement {
 
 
     // =========================================================
-    // Get video information
+    // Authorized Media URL input
+    // =========================================================
+
+    handleMediaUrlChange(event) {
+
+        this.mediaUrl = event.target.value;
+
+        this.errorMessage = '';
+
+        this.successMessage = '';
+    }
+
+
+    // =========================================================
+    // Get YouTube video information
     // =========================================================
 
     async handleGetVideo() {
@@ -162,43 +181,70 @@ export default class YtDownload extends LightningElement {
                 new URL(url);
 
 
-            // -----------------------------------------------
+            const hostname =
+                parsedUrl.hostname.toLowerCase();
+
+
+            // -------------------------------------------------
             // youtube.com/watch?v=VIDEO_ID
-            // -----------------------------------------------
+            // -------------------------------------------------
 
             if (
-                parsedUrl.hostname.includes('youtube.com') &&
-                parsedUrl.searchParams.get('v')
+                hostname === 'youtube.com' ||
+                hostname === 'www.youtube.com'
             ) {
 
-                return parsedUrl.searchParams.get('v');
+                const videoId =
+                    parsedUrl.searchParams.get('v');
+
+                if (videoId) {
+
+                    return videoId;
+                }
             }
 
 
-            // -----------------------------------------------
+            // -------------------------------------------------
             // youtu.be/VIDEO_ID
-            // -----------------------------------------------
+            // -------------------------------------------------
 
             if (
-                parsedUrl.hostname === 'youtu.be'
+                hostname === 'youtu.be'
             ) {
 
-                return parsedUrl.pathname
-                    .substring(1);
+                const videoId =
+                    parsedUrl.pathname
+                        .split('/')
+                        .filter(Boolean)[0];
+
+                if (videoId) {
+
+                    return videoId;
+                }
             }
 
 
-            // -----------------------------------------------
+            // -------------------------------------------------
             // youtube.com/shorts/VIDEO_ID
-            // -----------------------------------------------
+            // -------------------------------------------------
 
             if (
-                parsedUrl.hostname.includes('youtube.com') &&
+                (
+                    hostname === 'youtube.com' ||
+                    hostname === 'www.youtube.com'
+                ) &&
                 parsedUrl.pathname.startsWith('/shorts/')
             ) {
 
-                return parsedUrl.pathname
-                    .split('/')[2];
+                const videoId =
+                    parsedUrl.pathname
+                        .split('/')
+                        .filter(Boolean)[1];
+
+                if (videoId) {
+
+                    return videoId;
+                }
             }
 
 
@@ -242,7 +288,7 @@ export default class YtDownload extends LightningElement {
 
 
     // =========================================================
-    // Download
+    // Start Download
     // =========================================================
 
     async handleDownload() {
@@ -252,19 +298,55 @@ export default class YtDownload extends LightningElement {
         this.successMessage = '';
 
 
-        if (!this.videoUrl.trim()) {
+        // -----------------------------------------------------
+        // Check video information
+        // -----------------------------------------------------
+
+        if (!this.videoInfo) {
 
             this.errorMessage =
-                'Please enter a YouTube URL first.';
+                'Please get the YouTube video information first.';
 
             return;
         }
 
 
-        if (!this.videoInfo) {
+        // -----------------------------------------------------
+        // Check media URL
+        // -----------------------------------------------------
+
+        if (!this.mediaUrl.trim()) {
 
             this.errorMessage =
-                'Please click "Get Video Info" first.';
+                'Please enter an authorized media URL.';
+
+            return;
+        }
+
+
+        // -----------------------------------------------------
+        // Validate media URL
+        // -----------------------------------------------------
+
+        try {
+
+            const parsedMediaUrl =
+                new URL(this.mediaUrl);
+
+            if (
+                parsedMediaUrl.protocol !== 'http:' &&
+                parsedMediaUrl.protocol !== 'https:'
+            ) {
+
+                throw new Error(
+                    'Invalid protocol'
+                );
+            }
+
+        } catch (error) {
+
+            this.errorMessage =
+                'Please enter a valid media URL.';
 
             return;
         }
@@ -275,28 +357,78 @@ export default class YtDownload extends LightningElement {
 
         try {
 
-            const result =
-                await getDownloadInfo({
+            // -------------------------------------------------
+            // Create CloudConvert job
+            // -------------------------------------------------
 
-                    videoUrl: this.videoUrl,
+            const result =
+                await createDownload({
+
+                    mediaUrl: this.mediaUrl,
 
                     format: this.selectedFormat,
 
                     quality: this.selectedQuality
+
                 });
 
 
-            if (result.status === 'READY') {
+            if (
+                !result ||
+                result.status !== 'PROCESSING' ||
+                !result.jobId
+            ) {
 
-                this.successMessage =
-                    `Download request ready: ${this.selectedFormat.toUpperCase()} ${this.selectedQuality}.`;
+                throw new Error(
+                    'Unable to start the download process.'
+                );
             }
+
+
+            this.successMessage =
+                'Download is being prepared...';
+
+
+            // -------------------------------------------------
+            // Wait for CloudConvert job
+            // -------------------------------------------------
+
+            const completed =
+                await this.waitForDownload(
+                    result.jobId
+                );
+
+
+            // -------------------------------------------------
+            // Download ready
+            // -------------------------------------------------
+
+            if (
+    completed.status === 'finished' &&
+    completed.downloadUrl
+) {
+
+    this.successMessage =
+        'Your download is ready!';
+
+    window.open(
+        completed.downloadUrl,
+        '_blank'
+    );
+
+} else {
+
+    throw new Error(
+        completed.errorMessage ||
+        'Media processing failed.'
+    );
+}
 
 
         } catch (error) {
 
             console.error(
-                'Download API Error:',
+                'Download Error:',
                 error
             );
 
@@ -307,6 +439,60 @@ export default class YtDownload extends LightningElement {
 
             this.isDownloading = false;
         }
+    }
+
+
+    // =========================================================
+    // Poll CloudConvert Job
+    // =========================================================
+
+    async waitForDownload(jobId) {
+
+        const maxAttempts = 20;
+
+        const delay = 3000;
+
+
+        for (
+            let attempt = 0;
+            attempt < maxAttempts;
+            attempt++
+        ) {
+
+            await new Promise(
+                resolve =>
+                    setTimeout(
+                        resolve,
+                        delay
+                    )
+            );
+
+
+            const result =
+                await checkDownloadStatus({
+                    jobId: jobId
+                });
+
+
+            console.log(
+                'CloudConvert status:',
+                result.status
+            );
+
+
+            if (
+                result.status === 'finished' ||
+                result.status === 'error'
+            ) {
+
+                return result;
+            }
+        }
+
+
+        throw new Error(
+            'Download is taking too long. Please try again.'
+        );
     }
 
 
